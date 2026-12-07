@@ -166,3 +166,38 @@ export function allSeoPages(): SeoPage[] {
 export function findSeoPage(slug: string): SeoPage | null {
   return allSeoPages().find(p => p.slug === slug) ?? null
 }
+
+// Band-specific text for each benchmark page, worked out from the figures in
+// BANDS so every page says something of its own (templated pages that only
+// swap one number get treated as duplicates by Google).
+function perRound(stat: string, a: Band, b: Band): string | null {
+  const d = (x: number) => Math.abs(x).toFixed(1).replace(/\.0$/, '')
+  switch (stat) {
+    case 'gir-percentage': return `${d(((b.gir - a.gir) / 100) * 18)} greens a round`
+    case 'fairways-hit': return `${d(((b.fir - a.fir) / 100) * 14)} fairways a round`
+    case 'putts-per-round': return `${d(b.puttsPerRound - a.puttsPerRound)} putts a round`
+    case 'scoring-average': return `${d(b.avgScore18 - a.avgScore18)} shots a round`
+    case 'up-and-down': return `${Math.abs(b.upDown - a.upDown)} saves in every 100 missed greens`
+    case 'sand-saves': return `${Math.abs(b.sandSave - a.sandSave)} saves in every 100 greenside bunkers`
+    default: return null
+  }
+}
+
+export function bandContext(page: SeoPage): string[] {
+  const { band, stat } = page
+  const i = BANDS.findIndex(b => b.slug === band.slug)
+  const better = i > 0 ? BANDS[i - 1] : null
+  const worse = i < BANDS.length - 1 ? BANDS[i + 1] : null
+  const out: string[] = []
+  if (better) {
+    const gap = perRound(stat.slug, band, better)
+    out.push(`The next band down in handicap is the ${better.label.toLowerCase()}, at ${stat.tableValue(better)}. Closing that gap is worth about ${gap}.`)
+  } else {
+    out.push(`Scratch is the best band we publish. Tour players sit at ${stat.tableValue(TOUR_BAND)}, so there is still a gap to the very top.`)
+  }
+  if (worse) {
+    out.push(`The ${worse.label.toLowerCase()} band sits at ${stat.tableValue(worse)}. The difference between the two is about ${perRound(stat.slug, worse, band)}.`)
+  }
+  out.push(`For the full picture, a typical ${band.label.toLowerCase()} finds ${band.fir}% of fairways, hits ${band.gir}% of greens, takes about ${band.puttsPerRound} putts, gets up and down ${band.upDown}% of the time, saves ${band.sandSave}% from sand and shoots around ${band.avgScore18} on a par 72.`)
+  return out
+}

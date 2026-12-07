@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { allSeoPages, findSeoPage, legacySeoRedirect, BANDS } from '@/lib/seo-stats'
+import { allSeoPages, findSeoPage, legacySeoRedirect, bandContext, BANDS } from '@/lib/seo-stats'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -78,6 +78,14 @@ export default async function GolfStatPage({ params }: Props) {
         What this stat means
       </h2>
       <p className="text-sm leading-relaxed mb-8" style={{ color: '#9A9DB0' }}>{stat.explainer}</p>
+
+      <h2 className="text-lg font-bold mb-3" style={{ fontFamily: 'var(--font-dm-sans)', color: '#F0F0F0' }}>
+        Where a {band.label.toLowerCase()} sits
+      </h2>
+      {bandContext(page).map((t, i) => (
+        <p key={i} className="text-sm leading-relaxed mb-3" style={{ color: '#9A9DB0' }}>{t}</p>
+      ))}
+      <div className="mb-5" />
 
       {/* Benchmark table across all bands */}
       <h2 className="text-lg font-bold mb-3" style={{ fontFamily: 'var(--font-dm-sans)', color: '#F0F0F0' }}>
