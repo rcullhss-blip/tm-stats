@@ -155,3 +155,30 @@ export async function getKeywordGaps(covered: string[], days = 90): Promise<Keyw
     .slice(0, 15)
     .map(g => ({ ...g, page: path(g.page) }))
 }
+
+/** Raw Search Analytics rows for any dimensions over the last `days` days. */
+export async function getRows(dimensions: string[], days = 365, rowLimit = 5000): Promise<ScRow[]> {
+  const token = await accessToken()
+  return query(token, { startDate: iso(daysAgo(2 + days - 1)), endDate: iso(daysAgo(2)), dimensions, rowLimit, dataState: 'all' })
+}
+
+export interface InspectResult { url: string; verdict?: string; coverage?: string; googleCanonical?: string; userCanonical?: string; lastCrawl?: string; error?: string }
+
+/** URL Inspection API: Google's index status and chosen canonical for each URL. */
+export async function inspectUrls(urls: string[]): Promise<InspectResult[]> {
+  const token = await accessToken()
+  const one = async (url: string): Promise<InspectResult> => {
+    const res = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inspectionUrl: url, siteUrl: SC_PROPERTY }),
+      cache: 'no-store',
+    })
+    const json = (await res.json()) as { error?: { message: string }; inspectionResult?: { indexStatusResult?: Record<string, string> } }
+    const s = json.inspectionResult?.indexStatusResult ?? {}
+    return { url, verdict: s.verdict, coverage: s.coverageState, googleCanonical: s.googleCanonical, userCanonical: s.userCanonical, lastCrawl: s.lastCrawlTime, error: json.error?.message }
+  }
+  const out: InspectResult[] = []
+  for (let i = 0; i < urls.length; i += 10) out.push(...(await Promise.all(urls.slice(i, i + 10).map(one))))
+  return out
+}
