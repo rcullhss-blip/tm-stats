@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Turnstile from '@/components/auth/Turnstile'
@@ -12,16 +12,25 @@ export default function LoginPage() {
   const [captchaToken, setCaptchaToken] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const supabase = createClient()
+
+  // Arrived from a confirmation link that could not sign them in (already used,
+  // or opened in a different browser). The email is confirmed, so just ask them to log in.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('confirmed') === '1') {
+      setNotice('Your email is confirmed. Log in below to get started.')
+    }
+  }, [])
 
 async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     setLoading(true)
 
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
       options: { captchaToken: captchaToken || undefined },
@@ -39,25 +48,17 @@ async function handleLogin(e: React.FormEvent) {
       return
     }
 
-    // Users who signed up with email confirmation have no profile row yet —
-    // create it from the signup metadata (name + handicap) on first login.
-    if (data.user) {
-      const { data: existing } = await supabase
-        .from('users')
-        .select('id')
-        .eq('id', data.user.id)
-        .maybeSingle()
-      if (!existing) {
-        const meta = data.user.user_metadata ?? {}
-        await supabase.from('users').upsert({
-          id: data.user.id,
-          email: data.user.email ?? email,
-          name: typeof meta.name === 'string' && meta.name ? meta.name : null,
-          handicap: typeof meta.handicap === 'number' ? meta.handicap : null,
-          subscription_status: 'free',
-        }, { onConflict: 'id' })
+    // Accounts confirmed by email may not have a profile row or their promo code
+    // applied yet. The server finishes both (lib/onboarding.ts); no-op otherwise.
+    try { await fetch('/api/auth/finish', { method: 'POST' }) } catch {}
+    // A promo link opened on this device before sign-up (?ref=...) that was never applied
+    try {
+      const ref = localStorage.getItem('tmstats_ref')
+      if (ref) {
+        await fetch('/api/promo/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: ref }) })
+        localStorage.removeItem('tmstats_ref')
       }
-    }
+    } catch {}
 
     router.push(email.toLowerCase() === 'rcullhss@gmail.com' ? '/admin' : '/dashboard')
   }
@@ -116,6 +117,12 @@ async function handleLogin(e: React.FormEvent) {
             placeholder="••••••••"
           />
         </div>
+
+        {notice && !error && (
+          <p className="text-sm text-center py-2" style={{ color: '#22C55E' }}>
+            {notice}
+          </p>
+        )}
 
         {error && (
           <p className="text-sm text-center py-2" style={{ color: '#EF4444' }}>

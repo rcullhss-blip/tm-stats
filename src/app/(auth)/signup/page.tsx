@@ -41,7 +41,7 @@ export default function SignupPage() {
     // Honeypot: bots auto-fill every field, including this hidden one. Real
     // users can't see it, so anything here is a bot — quietly stop.
     if (company) {
-      setNotice('Almost there — check your email for a confirmation link, then log in.')
+      setNotice('Almost there. Check your email and tap the confirmation link, and it will sign you straight in.')
       setLoading(false)
       return
     }
@@ -71,12 +71,18 @@ export default function SignupPage() {
     // email-confirmation flow (the profile row is created on first sign-in).
     // captchaToken is verified by Supabase when captcha protection is enabled;
     // it is ignored while protection is off, so this is safe to always send.
+    let storedRef = ''
+    try { storedRef = localStorage.getItem(REF_KEY) || '' } catch {}
+    const isCoach = new URLSearchParams(window.location.search).get('coach') === '1'
     const { data, error: signupError } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { name: cleanName, handicap: handicap ? parseFloat(handicap) : null },
+        // ref travels with the account so the promo is applied when they confirm by email (see lib/onboarding.ts)
+        data: { name: cleanName, handicap: handicap ? parseFloat(handicap) : null, ...(storedRef ? { ref: storedRef } : {}) },
         captchaToken: captchaToken || undefined,
+        // The confirmation link signs them in here, not on the homepage
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${isCoach ? '/coach' : '/dashboard'}`,
       },
     })
 
@@ -90,7 +96,7 @@ export default function SignupPage() {
 
     // If email confirmation required
     if (!data.session) {
-      setNotice('Almost there — check your email for a confirmation link, then log in.')
+      setNotice('Almost there. Check your email and tap the confirmation link, and it will sign you straight in.')
       setLoading(false)
       return
     }

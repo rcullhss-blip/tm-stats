@@ -9,6 +9,18 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request })
   }
 
+  // Confirmation links that land on a page instead of /auth/callback (for example
+  // when Supabase falls back to the Site URL) still sign the person in.
+  const code = request.nextUrl.searchParams.get('code')
+  if (code && request.nextUrl.pathname === '/') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/auth/callback'
+    url.search = ''
+    url.searchParams.set('code', code)
+    url.searchParams.set('next', '/dashboard')
+    return NextResponse.redirect(url)
+  }
+
   // Only job of proxy: refresh the Supabase session cookie if needed.
   // Page-level server components handle their own auth redirects.
   let supabaseResponse = NextResponse.next({ request })
