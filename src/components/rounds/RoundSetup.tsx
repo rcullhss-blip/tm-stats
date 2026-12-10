@@ -19,15 +19,46 @@ interface Props {
   advancedEnabled?: boolean
 }
 
-const today = new Date().toISOString().split('T')[0]
+// The golfer's own local date, worked out when the form opens (not UTC, and not
+// fixed when the page first loaded), so a round just after midnight is not "yesterday".
+function localToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 // Course library (shared by all golfers): courses and the tee cards saved from rounds
 interface LibraryCourse { id: string; name: string; name_key: string; holes: number | null }
 interface LibraryTeeRow extends LibraryTee { tee_key: string; rounds_seen: number | null }
 const COMMON_TEES = ['White', 'Yellow', 'Red']
 
+// Look a typed course name up in the shared library. Never throws: no signal, or
+// no library yet, just means no match and entry works as before.
+async function lookupLibrary(key: string): Promise<{ key: string; matches: LibraryCourse[]; course: LibraryCourse | null; tees: LibraryTeeRow[] }> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sb = createClient() as any
+    const { data } = await sb
+      .from('courses')
+      .select('id, name, name_key, holes')
+      .ilike('name_key', `%${key}%`)
+      .order('name')
+      .limit(6)
+    const matches: LibraryCourse[] = data ?? []
+    const exact = matches.find(m => m.name_key === key) ?? null
+    if (!exact) return { key, matches, course: null, tees: [] }
+    const { data: tees } = await sb
+      .from('course_tees')
+      .select('tee, tee_key, pars, yards, stroke_index, rounds_seen')
+      .eq('course_id', exact.id)
+      .order('rounds_seen', { ascending: false })
+    return { key, matches, course: exact, tees: tees ?? [] }
+  } catch {
+    return { key, matches: [], course: null, tees: [] }
+  }
+}
+
 export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = false, advancedEnabled = false }: Props) {
-  const [date, setDate] = useState(today)
+  const [date, setDate] = useState(localToday)
   const [courseName, setCourseName] = useState('')
   const [holes, setHoles] = useState<9 | 18>(18)
   const [roundType, setRoundType] = useState<RoundType>('practice')
@@ -45,29 +76,8 @@ export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = 
     if (typedKey.length < 3) return
     let alive = true
     const timer = setTimeout(async () => {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const sb = createClient() as any
-        const { data } = await sb
-          .from('courses')
-          .select('id, name, name_key, holes')
-          .ilike('name_key', `%${typedKey}%`)
-          .order('name')
-          .limit(6)
-        if (!alive) return
-        const matches: LibraryCourse[] = data ?? []
-        const exact = matches.find(m => m.name_key === typedKey) ?? null
-        if (!exact) { setLib({ key: typedKey, matches, course: null, tees: [] }); return }
-        const { data: tees } = await sb
-          .from('course_tees')
-          .select('tee, tee_key, pars, yards, stroke_index, rounds_seen')
-          .eq('course_id', exact.id)
-          .order('rounds_seen', { ascending: false })
-        if (alive) setLib({ key: typedKey, matches, course: exact, tees: tees ?? [] })
-      } catch {
-        // No signal, or the library is not set up yet: entry works exactly as before
-        if (alive) setLib({ key: typedKey, matches: [], course: null, tees: [] })
-      }
+      const found = await lookupLibrary(typedKey)
+      if (alive) setLib(found)
     }, 250)
     return () => { alive = false; clearTimeout(timer) }
   }, [typedKey])
@@ -114,8 +124,17 @@ export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = 
 
     // Best card first: library card for this tee, then the golfer's last round here,
     // then pars from any other tee. Everything stays editable on the hole screens.
-    const others = libCourse ? libTees.filter(t => t !== chosenTee) : []
-    const prefill = buildPrefill(holes, libCourse ? chosenTee : null, others, ownPars, ownYards)
+    // Tapped Next before the 250ms library lookup caught up with the typed name: look it up now
+    let useCourse = libCourse
+    let useTees = libTees
+    if (typedKey.length >= 3 && lib.key !== typedKey) {
+      const found = await lookupLibrary(typedKey)
+      useCourse = found.course
+      useTees = found.tees
+    }
+    const useChosen = useTees.find(t => t.tee_key === teeKey(tee)) ?? null
+    const others = useCourse ? useTees.filter(t => t !== useChosen) : []
+    const prefill = buildPrefill(holes, useCourse ? useChosen : null, others, ownPars, ownYards)
 
     onNext({
       date,

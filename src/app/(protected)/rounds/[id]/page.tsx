@@ -49,9 +49,9 @@ export default async function RoundDetailPage({ params }: PageProps) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  const { data: profile } = await supabase
+  const { data: profile } = await (supabase as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- promo_expires_at is not in the generated types
     .from('users')
-    .select('handicap, sg_baseline, subscription_status, coach_persona')
+    .select('handicap, sg_baseline, subscription_status, coach_persona, promo_expires_at')
     .eq('id', user.id)
     .single()
 
@@ -105,7 +105,7 @@ export default async function RoundDetailPage({ params }: PageProps) {
 
   // SG access: Pro sees SG on every round; free users get it on their FIRST
   // full-tracking round only (the free taster), then it locks.
-  const isPro = hasPro(profile?.subscription_status)
+  const isPro = hasPro(profile?.subscription_status, profile?.promo_expires_at)
   const isFullTracking = round.input_mode === 'full'
   let sgUnlocked = isPro
   if (!isPro && isFullTracking) {

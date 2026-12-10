@@ -155,6 +155,11 @@ export default function HoleEntry({ setup, onBack, onComplete, initialHoles, ini
   const [holes, setHoles] = useState<HoleData[]>(
     initialHoles ?? Array.from({ length: holeCount }, (_, i) => defaultHole(i + 1, setup.parsPrefill?.[i] ?? 4))
   )
+  // A finished shot-by-shot hole whose shots were changed (e.g. Undo) but not
+  // holed out again. Its score and stats are stale until it is, so leaving it
+  // from the hole strip is blocked: otherwise new shots save with the old score.
+  const [editedHole, setEditedHole] = useState<number | null>(null)
+  const [stripError, setStripError] = useState<string | null>(null)
   const scorecardRef = useRef<HTMLDivElement>(null)
   const activeTileRef = useRef<HTMLDivElement>(null)
 
@@ -352,7 +357,14 @@ export default function HoleEntry({ setup, onBack, onComplete, initialHoles, ini
               <Tag
                 key={i}
                 ref={isCurrent ? (activeTileRef as React.RefObject<HTMLDivElement & HTMLButtonElement>) : null}
-                {...(isReachable ? { type: 'button' as const, onClick: () => setCurrent(i) } : {})}
+                {...(isReachable ? { type: 'button' as const, onClick: () => {
+                  if (setup.inputMode === 'full' && editedHole === current) {
+                    setStripError(`Finish hole ${current + 1} first: add your shots until it is holed, so its score matches.`)
+                    return
+                  }
+                  setStripError(null)
+                  setCurrent(i)
+                } } : {})}
                 className="flex-shrink-0 flex flex-col items-center rounded-lg"
                 style={{
                   width: '36px',
@@ -542,6 +554,9 @@ export default function HoleEntry({ setup, onBack, onComplete, initialHoles, ini
         )}
 
         {/* Full tracking mode */}
+        {setup.inputMode === 'full' && stripError && (
+          <p className="text-sm mb-3" style={{ color: '#EF4444' }}>{stripError}</p>
+        )}
         {setup.inputMode === 'full' && (
           <FullTrackingEntry
             key={current}
@@ -551,11 +566,16 @@ export default function HoleEntry({ setup, onBack, onComplete, initialHoles, ini
             onChangePar={p => { if (!cardLocked) updateHole({ par: p, score: p }) }}
             cardScore={cardLocked ? hole.score : undefined}
             teeYards={setup.yardagesPrefill?.[current] ?? null}
-            onShotsChange={shots => updateHole({ shots })}
+            onShotsChange={shots => {
+              updateHole({ shots })
+              if (current < highestReached || editingFromSummary) setEditedHole(current)
+            }}
             trackProcess={setup.trackProcess}
             advanced={setup.advanced}
             lastHole={isLast && current >= highestReached}
             onComplete={(data) => {
+              setEditedHole(null)
+              setStripError(null)
               const updatedHoles = holes.map((h, i) =>
                 i === current ? { ...h, ...data } : h
               )

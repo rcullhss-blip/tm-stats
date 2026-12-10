@@ -99,7 +99,10 @@ const LEVEL_GAP: Record<SkillLevel, number> = {
 }
 
 export function handicapToSkillLevel(handicap: number | null): SkillLevel {
-  if (handicap === null || handicap <= 0) return 'scratch'
+  // No handicap given (it is optional at sign-up): compare with a typical club
+  // golfer, not scratch, so a first round is not a wall of red numbers.
+  if (handicap === null || Number.isNaN(handicap)) return 'h15_19'
+  if (handicap <= 0) return 'scratch'
   if (handicap <= 4)  return 'h1_4'
   if (handicap <= 9)  return 'h5_9'
   if (handicap <= 14) return 'h10_14'

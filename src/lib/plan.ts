@@ -14,8 +14,11 @@ export function planOf(status: string | null | undefined): Plan {
   return 'free'
 }
 
-/** Pro features: true for Pro, Elite and coach accounts. */
-export function hasPro(status: string | null | undefined): boolean {
+/** Pro features: true for Pro, Elite and coach accounts. Pass promo_expires_at
+ * where it is loaded, so free Pro that has just run out is not honoured before
+ * the daily sweep or the layout check has set the account back to free. */
+export function hasPro(status: string | null | undefined, promoExpiresAt?: string | null): boolean {
+  if (status === 'pro' && promoExpiresAt && new Date(promoExpiresAt) < new Date()) return false
   return planOf(status) !== 'free'
 }
 

@@ -42,6 +42,20 @@ export async function GET(request: Request) {
     .eq('subscription_status', 'pro')
     .lt('promo_expires_at', new Date().toISOString())
 
+  // Page through a whole table (1000 rows per request). Throws on an error so the
+  // run stops instead of treating unread rows as "never emailed" or "no rounds".
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function readAll(table: string, cols: string, orderBy: string): Promise<any[]> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const out: any[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from(table).select(cols).order(orderBy, { ascending: false }).order('id').range(from, from + 999)
+      if (error) throw error
+      out.push(...(data ?? []))
+      if (!data || data.length < 1000) return out
+    }
+  }
+
   const { data: usersRaw } = await sb
     .from('users')
     .select('id, email, name, subscription_status, stripe_customer_id, email_opt_out, created_at')
@@ -60,31 +74,36 @@ export async function GET(request: Request) {
     for (let page = 1; page <= 100; page++) {
       const { data: authList, error } = await sb.auth.admin.listUsers({ page, perPage: 200 })
       const list = authList?.users ?? []
-      if (error || list.length === 0) break
+      if (error) throw error
+      if (list.length === 0) break
       for (const u of list) {
         if (u.email_confirmed_at || u.confirmed_at) confirmed.add(u.id)
         if (u.app_metadata?.needs_claim === true) awaitingClaim.add(u.id)
       }
       if (list.length < 200) break
     }
-  } catch {}
+  } catch (e) {
+    // Without the auth list we cannot tell confirmed or awaiting-claim accounts
+    // apart, so stop rather than email the wrong people.
+    console.error('lifecycle: auth listing failed, no emails sent', e)
+    return NextResponse.json({ error: 'auth listing failed' }, { status: 500 })
+  }
 
   const users: UserLite[] = (usersRaw ?? [])
     .filter((u: UserLite) => u.email && !u.email_opt_out)
-    .filter((u: UserLite) => confirmed.size === 0 || confirmed.has(u.id))
+    .filter((u: UserLite) => confirmed.has(u.id))
     .filter((u: UserLite) => !awaitingClaim.has(u.id))
 
-  const { data: logRaw } = await sb.from('email_log').select('user_id, email_type, sent_at')
+  // Read every row. Supabase returns at most 1000 per request, and a missing
+  // email_log row means that email goes out again.
+  const logRaw = await readAll('email_log', 'user_id, email_type, sent_at', 'sent_at')
   const sentAt = new Map<string, number>()
   for (const l of (logRaw ?? []) as { user_id: string; email_type: string; sent_at: string }[]) {
     sentAt.set(`${l.user_id}:${l.email_type}`, new Date(l.sent_at).getTime())
   }
   const alreadySent = { has: (key: string) => sentAt.has(key) }
 
-  const { data: roundsRaw } = await sb
-    .from('rounds')
-    .select('*')
-    .order('date', { ascending: false })
+  const roundsRaw = await readAll('rounds', '*', 'date')
   // A round whose scores came from qualifying but has no stats yet is not a
   // round the golfer has logged: it does not count as activity, and it gets its
   // own reminder below.

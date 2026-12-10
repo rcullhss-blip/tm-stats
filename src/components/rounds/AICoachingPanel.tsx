@@ -42,8 +42,9 @@ export default function AICoachingPanel({ roundId, isPro, coachPersona }: Props)
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roundId, mode: selectedMode }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Something went wrong')
+      // A crashed route returns a page, not JSON: never show the parser's message
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.feedback) throw new Error(data.error ?? 'Coaching could not be loaded just now. Try again in a minute.')
       setFeedback(data.feedback)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to get feedback')

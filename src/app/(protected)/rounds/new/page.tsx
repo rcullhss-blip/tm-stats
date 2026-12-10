@@ -11,13 +11,13 @@ export default async function NewRoundPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: profile } = await supabase
+  const { data: profile } = await (supabase as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- promo_expires_at is not in the generated types
     .from('users')
-    .select('subscription_status, email')
+    .select('subscription_status, email, promo_expires_at')
     .eq('id', user.id)
     .single()
 
-  const isPro = hasPro(profile?.subscription_status)
+  const isPro = hasPro(profile?.subscription_status, profile?.promo_expires_at)
 
   let freeRoundsLeft: number | null = null
   if (!isPro) {

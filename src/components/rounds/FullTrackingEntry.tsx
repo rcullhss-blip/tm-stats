@@ -161,8 +161,14 @@ export default function FullTrackingEntry({ holeNumber, par, initialShots, onCha
   function addShot() {
     let distYards: number
     if (pendingLie === 'penalty') {
+      // A penalty takes its position from the shot before it. As the very first
+      // entry it would be stored at 0 yards, read as holed, and never charged.
+      if (shots.length === 0) {
+        setError('Add your tee shot first, then the penalty')
+        return
+      }
       // Penalty: no distance entered — inherit position from last real shot
-      distYards = shots.length > 0 ? shots[shots.length - 1].distanceToPin : 0
+      distYards = shots[shots.length - 1].distanceToPin
     } else {
       const raw = parseInt(pendingDist)
       if (isNaN(raw) || raw <= 0) {

@@ -20,7 +20,11 @@ export function deriveShotStats(shots: ShotEntry[], par: 3 | 4 | 5): Omit<HoleDa
   // par3 → shots[1] is green (on in 1), par4 → shots[2] (on in 2), par5 → shots[3] (on in 3)
   const girThreshold = par - 2          // par3=1, par4=2, par5=3
   const firstGreenIndex = shots.findIndex(s => s.lieType === 'green')
-  const gir = firstGreenIndex !== -1 && firstGreenIndex <= girThreshold
+  // Holed without ever being on the green, within regulation (an ace, a holed
+  // approach for eagle): the ball was in the hole by regulation, so that is a GIR.
+  const gir = firstGreenIndex !== -1
+    ? firstGreenIndex <= girThreshold
+    : score > 0 && score <= girThreshold
 
   // Putts: shots on the green with dist > 0 (exclude the hole-out dist=0 marker)
   const putts = shots.filter(s => s.lieType === 'green' && s.distanceToPin > 0).length

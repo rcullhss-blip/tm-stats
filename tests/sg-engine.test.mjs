@@ -166,7 +166,9 @@ test('hole-out marker rows and empty holes are handled', () => {
 })
 
 test('handicap picks the right band, and legacy or unknown level names do not break', () => {
-  assert.equal(handicapToSkillLevel(null), 'scratch')
+  assert.equal(handicapToSkillLevel(null), 'h15_19')
+  assert.equal(handicapToSkillLevel(0), 'scratch')
+  assert.equal(handicapToSkillLevel(-2), 'scratch')
   assert.equal(handicapToSkillLevel(2.4), 'h1_4')
   assert.equal(handicapToSkillLevel(7), 'h5_9')
   assert.equal(handicapToSkillLevel(12), 'h10_14')

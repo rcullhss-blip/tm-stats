@@ -93,12 +93,12 @@ export async function POST(request: Request) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: profile } = await (service as any)
     .from('users')
-    .select('name, handicap, sg_baseline, feedback_level, coach_persona, subscription_status, player_context')
+    .select('name, handicap, sg_baseline, feedback_level, coach_persona, subscription_status, player_context, promo_expires_at')
     .eq('id', targetUserId)
     .single()
 
   if (!playerId) {
-    const isPro = hasPro(profile?.subscription_status)
+    const isPro = hasPro(profile?.subscription_status, profile?.promo_expires_at)
     if (!isPro) return NextResponse.json({ error: 'Pro feature' }, { status: 403 })
   }
 
