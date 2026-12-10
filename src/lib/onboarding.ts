@@ -53,11 +53,12 @@ export async function redeemPromo(userId: string, rawCode: string): Promise<Rede
   if (used) return { ok: false, error: 'You have already used this code' }
 
   // Never downgrade someone who already pays or has a longer free period
-  const { data: me } = await service.from('users').select('subscription_status, promo_expires_at, stripe_customer_id').eq('id', userId).maybeSingle()
+  const { data: me } = await service.from('users').select('subscription_status, promo_expires_at').eq('id', userId).maybeSingle()
   const expiresAt = new Date()
   expiresAt.setMonth(expiresAt.getMonth() + promo.duration_months)
-  // a card-paying Pro must not get a promo expiry date, or the promo sweep would later drop them to free
-  const paying = me && (['elite', 'team'].includes(me.subscription_status) || (me.subscription_status === 'pro' && !me.promo_expires_at && me.stripe_customer_id))
+  // Pro with no promo end date is paid for (Stripe, GoCardless or Apple). Giving them
+  // an end date would let the promo sweep drop a paying member to free.
+  const paying = me && (['elite', 'team'].includes(me.subscription_status) || (me.subscription_status === 'pro' && !me.promo_expires_at))
   const longer = me?.promo_expires_at && new Date(me.promo_expires_at) > expiresAt
   if (!paying && !longer) {
     await service.from('users').update({ subscription_status: 'pro', promo_expires_at: expiresAt.toISOString() }).eq('id', userId)

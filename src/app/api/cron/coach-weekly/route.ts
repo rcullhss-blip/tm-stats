@@ -7,7 +7,7 @@ export const maxDuration = 60
 
 interface TeamRow { id: string; name: string; coach_user_id: string }
 interface MemberRow { team_id: string; user_id: string; joined_at: string | null }
-interface UserRow { id: string; email: string; name: string | null; handicap: number | null }
+interface UserRow { id: string; email: string; name: string | null; handicap: number | null; email_opt_out: boolean | null; subscription_status: string | null }
 interface RoundRow {
   id: string; user_id: string; date: string; course_name: string
   holes: number; round_type: string; par_total: number | null; score_total: number | null
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
     const members: MemberRow[] = membersRaw ?? []
 
     const allUserIds = [...new Set([...members.map(m => m.user_id), ...teams.map(t => t.coach_user_id)])]
-    const { data: usersRaw } = await sb.from('users').select('id, email, name, handicap').in('id', allUserIds)
+    const { data: usersRaw } = await sb.from('users').select('id, email, name, handicap, email_opt_out, subscription_status').in('id', allUserIds)
     const users = new Map<string, UserRow>((usersRaw ?? []).map((u: UserRow) => [u.id, u]))
 
     const weekAgo = new Date()
@@ -90,7 +90,8 @@ export async function GET(request: Request) {
 
     for (const team of teams) {
       const coach = users.get(team.coach_user_id)
-      if (!coach?.email) continue
+      // Opted out of email, or no longer a coach account (their old team row stays)
+      if (!coach?.email || coach.email_opt_out || coach.subscription_status !== 'team') continue
 
       const teamPlayerIds = members.filter(m => m.team_id === team.id && !awaitingClaim.has(m.user_id)).map(m => m.user_id)
       const teamRounds = recentRounds.filter(r => teamPlayerIds.includes(r.user_id))

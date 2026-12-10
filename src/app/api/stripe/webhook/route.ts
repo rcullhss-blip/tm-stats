@@ -14,11 +14,12 @@ async function updateSubscription(
   // Service-role client: a Stripe webhook has no logged-in user, so the
   // cookie-based client would be blocked by row-level security.
   const supabase = createServiceClient()
-  if (customerId) {
-    await supabase.from('users').update({ subscription_status: status, stripe_customer_id: customerId }).eq('id', supabaseUserId)
-  } else {
-    await supabase.from('users').update({ subscription_status: status }).eq('id', supabaseUserId)
-  }
+  // Paying now, so any old free-promo end date must go: otherwise the promo
+  // sweep drops this paying member to free when that date passes.
+  const update: Record<string, unknown> = { subscription_status: status }
+  if (status !== 'free') update.promo_expires_at = null
+  if (customerId) update.stripe_customer_id = customerId
+  await supabase.from('users').update(update).eq('id', supabaseUserId)
 }
 
 export async function POST(request: Request) {

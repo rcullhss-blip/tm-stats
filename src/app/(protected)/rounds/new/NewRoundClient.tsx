@@ -8,7 +8,7 @@ import RoundSetup, { type RecentCourse } from '@/components/rounds/RoundSetup'
 import HoleEntry from '@/components/rounds/HoleEntry'
 import RoundSummary from '@/components/rounds/RoundSummary'
 import VoiceRoundEntry from '@/components/rounds/VoiceRoundEntry'
-import { queueRound, uploadRound, contributeCourse, type PendingRound } from '@/lib/round-outbox'
+import { queueRound, uploadRound, contributeCourse, type PendingRound, type UploadResult } from '@/lib/round-outbox'
 
 const DRAFT_KEY = 'tmstats_round_draft'
 
@@ -183,13 +183,20 @@ export default function NewRoundClient({ recentCourses = [], voiceEnabled = fals
       tee: setup.tee || undefined,
     }
 
-    let saved = false
-    try { saved = await uploadRound(pending) } catch { saved = false }
-    if (!saved) {
+    let res: UploadResult
+    try { res = await uploadRound(pending) } catch (e) { res = { ok: false, offline: true, message: String(e) } }
+    if (!res.ok && res.offline) {
       // No signal (or the server did not answer): keep it on this phone and upload later
       queueRound(pending)
       clearDraft()
       router.push('/rounds?queued=1')
+      return
+    }
+    if (!res.ok) {
+      // The server refused it. Never pretend it saved: keep the round on screen so nothing is lost.
+      console.error('Round save refused:', res.message)
+      setError(`We could not save this round (${res.message}). Your round is still here, so try Save again. If it keeps happening, email info@tmstatsgolf.com.`)
+      setSaving(false)
       return
     }
     const round = { id: roundId }

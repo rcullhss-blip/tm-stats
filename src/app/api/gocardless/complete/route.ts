@@ -64,7 +64,7 @@ export async function GET(request: Request) {
     // Mandate authorised — grant Pro now (first collection follows in a few days).
     const service = createServiceClient()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (service as any).from('users').update({ subscription_status: 'pro' }).eq('id', user.id)
+    await (service as any).from('users').update({ subscription_status: 'pro', promo_expires_at: null }).eq('id', user.id) // paying now: drop any free-promo end date
 
     return NextResponse.redirect(`${origin}/dashboard?upgraded=1`)
   } catch (e) {
