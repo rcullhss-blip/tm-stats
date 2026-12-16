@@ -3,7 +3,8 @@ export const dynamic = 'force-dynamic'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import type { HoleRow, RoundRow, ShotEntry } from '@/lib/types'
-import { calculateHoleSG, handicapToSkillLevel, normalizeSkillLevel, SKILL_LEVEL_LABELS, type SkillLevel } from '@/lib/sg-engine'
+import { calculateHoleSG, handicapToSkillLevel, normalizeSkillLevel, type SkillLevel } from '@/lib/sg-engine'
+import { levelPhrase } from '@/lib/level-phrase'
 import { hasPro, hasElite } from '@/lib/plan'
 import { buildGamePlan, courseKey, fmtAvgToPar, listCourses, type HolePlan, type PlanRoundInput } from '@/lib/game-plan'
 import { fmtDate } from '@/lib/report'
@@ -240,7 +241,7 @@ export default async function GamePlanPage({ searchParams }: { searchParams: Pro
             <h2 className="text-sm font-semibold uppercase tracking-wide mt-6 mb-3" style={{ color: '#9A9DB0' }}>Hole by hole</h2>
             {plan.hasSG && (
               <p className="text-xs mb-3" style={{ color: '#9A9DB0' }}>
-                Strokes Gained is the average per play against {SKILL_LEVEL_LABELS[skillLevel].replace(/\u2013/g, ' to ')}. Plus is better.
+                Strokes Gained is the average per play against {levelPhrase(skillLevel)}. Plus is better.{thinHoles === plan.holes.length ? ' Each hole gets its own plan line after three rounds on it.' : ''}
               </p>
             )}
             <div className="space-y-3">
@@ -277,7 +278,8 @@ export default async function GamePlanPage({ searchParams }: { searchParams: Pro
                     )}
                     {miss && <p className="text-xs mt-3" style={{ color: '#9A9DB0' }}>{miss}</p>}
                     {!h.enoughData ? (
-                      <p className="text-xs mt-3" style={{ color: '#9A9DB0' }}>Not enough rounds yet for a plan on this hole.</p>
+                      // When no hole has a plan yet, one note above says so instead of 18 of these
+                      thinHoles === plan.holes.length ? null : <p className="text-xs mt-3" style={{ color: '#9A9DB0' }}>Not enough rounds yet for a plan on this hole.</p>
                     ) : h.plan ? (
                       <p className="text-sm mt-3 pl-3" style={{ color: '#F0F0F0', borderLeft: '3px solid #CC2222' }}>{h.plan}</p>
                     ) : null}
@@ -316,7 +318,7 @@ export default async function GamePlanPage({ searchParams }: { searchParams: Pro
                     <td style={mono}>{h.par === 3 ? '-' : pct(h.firPct)}</td>
                     <td style={mono}>{pct(h.girPct)}</td>
                     <td style={mono}>{h.avgPutts === null ? '-' : h.avgPutts.toFixed(1)}</td>
-                    <td>{!h.enoughData ? 'Not enough rounds yet.' : h.plan ?? ''}</td>
+                    <td>{!h.enoughData ? (thinHoles === plan.holes.length ? '' : 'Not enough rounds yet.') : h.plan ?? ''}</td>
                   </tr>
                 ))}
               </tbody>

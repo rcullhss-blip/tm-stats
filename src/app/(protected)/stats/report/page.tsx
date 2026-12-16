@@ -3,7 +3,8 @@ export const dynamic = 'force-dynamic'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import type { HoleRow, RoundRow, ShotEntry } from '@/lib/types'
-import { calculateRoundSG, handicapToSkillLevel, normalizeSkillLevel, SKILL_LEVEL_LABELS, type SkillLevel } from '@/lib/sg-engine'
+import { calculateRoundSG, handicapToSkillLevel, normalizeSkillLevel, type SkillLevel } from '@/lib/sg-engine'
+import { levelPhrase } from '@/lib/level-phrase'
 import { hasPro } from '@/lib/plan'
 import { bandForLevel } from '@/lib/seo-stats'
 import { loadHolesForRounds } from '@/lib/holes-loader'
@@ -63,7 +64,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
 
   const isPro = hasPro(profile?.subscription_status)
   const skillLevel: SkillLevel = normalizeSkillLevel(profile?.sg_baseline) ?? handicapToSkillLevel(profile?.handicap ?? null)
-  const levelLabel = SKILL_LEVEL_LABELS[skillLevel].replace(/\u2013/g, ' to ')
+  const levelLabel = levelPhrase(skillLevel)
 
   // A round still waiting for its stats has scores but no fairways, greens or
   // putts, so it is left out, the same as on the stats page.
@@ -217,7 +218,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
             {area.kind === 'basic' && (
               <>
                 <p className="text-xs mb-3" style={{ color: '#9A9DB0' }}>
-                  Your numbers against a typical golfer at {levelLabel}.
+                  Your numbers against {levelLabel}.
                 </p>
                 <div className="space-y-3 mb-4">
                   {area.figures.map(f => {

@@ -467,6 +467,22 @@ export default function VideoOverlay({ data, toParLabel }: Props) {
     }
     run.onEnded = () => stopRun(false)
     video.addEventListener('ended', run.onEnded)
+    // If the page is hidden part way (another app, a locked screen) the browser
+    // stops drawing frames and the new video comes out stretched or frozen.
+    // Better to stop and say so than hand back a bad clip.
+    const onHidden = () => {
+      if (run.stopped) { document.removeEventListener('visibilitychange', onHidden); return }
+      if (document.visibilityState !== 'hidden') return
+      document.removeEventListener('visibilitychange', onHidden)
+      stopRun(true)
+      setPhase('ready')
+      setClipNote({ text: 'The page went into the background, so the video was stopped. Tap Add my stats again and keep this page open until it finishes.', tone: 'warn' })
+    }
+    document.addEventListener('visibilitychange', onHidden)
+    const endHandler = run.onEnded
+    run.onEnded = () => { document.removeEventListener('visibilitychange', onHidden); endHandler() }
+    video.removeEventListener('ended', endHandler)
+    video.addEventListener('ended', run.onEnded)
 
     setPhase('recording')
     // With no way to capture the sound, keep the clip quiet while it plays through.
