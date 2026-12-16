@@ -47,6 +47,20 @@ export default async function RoundsPage() {
         </div>
       </div>
 
+      {roundList.filter(r => !r.stats_pending).length >= 2 && (
+        <Link
+          href="/rounds/game-plan"
+          className="flex items-center justify-between gap-3 px-4 rounded-xl mb-4"
+          style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247', minHeight: '56px' }}
+        >
+          <span>
+            <span className="block text-sm font-semibold" style={{ color: '#F0F0F0' }}>Course game plan</span>
+            <span className="block text-xs" style={{ color: '#9A9DB0' }}>How you play each hole at the courses you know</span>
+          </span>
+          <span aria-hidden="true" style={{ color: '#9A9DB0' }}>›</span>
+        </Link>
+      )}
+
       {roundList.filter(r => r.stats_pending).map(r => (
         <StatsPendingCard key={r.id} roundId={r.id} title={r.notes || r.course_name} subtitle={r.notes ? r.course_name : undefined} score={r.score_total} />
       ))}

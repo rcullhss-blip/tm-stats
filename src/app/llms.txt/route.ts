@@ -38,7 +38,11 @@ One coach account runs a whole squad: college teams, county and junior squads, a
 - Scores land in the player's account: when a round is finished, every player's card is already in their own account with pars and scores filled in. They only add their stats, in about two minutes.
 - Tournament results upload: the coach uploads a results PDF, photo or pasted text, and the hole scores are read into each player's account for the coach to check.
 - Travel team selection: every qualifying and tournament round ranked in one table, with date and event filters, rounds left out, best X of Y, a picked travel team and a spreadsheet download.
-- Practice tests: scored drills with personal bests, suggested from each player's weakest area, with a squad table for the coach.
+- Practice tests: over 40 scored drills with personal bests, about half also scored in Strokes Gained, suggested from each player's weakest area, with a squad table for the coach. Pro shows practice beside the same shots on the course.
+- Yardage book: carry for every club, the gaps, a wedge matrix and a card to print. The coach can see each player's.
+- Course game plan and reports: hole by hole numbers from rounds at the same course, a spider chart of the four Strokes Gained areas, and a year in golf summary, all printable.
+- Stats on your video: a see-through stats sticker for a golfer's own swing clip.
+- TM Stats Coach course: six short modules and a check for coaches. It is TM Stats' own short course, not a coaching qualification.
 - Keeping players logging: a weekly reminder to players who have not logged a round, and a Monday email to the coach when the squad has gone quiet.
 - Squad leaderboard that players can see, if the coach switches it on.
 - Coach and AI together: the coach can add what the numbers cannot show, and the AI feedback for that player is rewritten with it.

@@ -1,5 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service'
-import { calculateRoundSG, handicapToSkillLevel, normalizeSkillLevel } from '@/lib/sg-engine'
+import { calculateHoleSG, calculateRoundSG, handicapToSkillLevel, normalizeSkillLevel, type SkillLevel } from '@/lib/sg-engine'
 import { bandForLevel } from '@/lib/seo-stats'
 import type { ShotEntry } from '@/lib/types'
 import type { TestCategory } from '@/lib/practice-tests'
@@ -53,4 +53,23 @@ export async function weakestArea(userId: string): Promise<{ category: TestCateg
   if (ppH !== null) gaps.push({ category: 'putting', gap: (ppH - band.puttsPerHole) / band.puttsPerHole * 4, why: `${(ppH * 18).toFixed(1)} putts a round against ${band.puttsPerRound}` })
   const worst = gaps.sort((a, b) => b.gap - a.gap)[0]
   return worst && worst.gap > 0 ? { category: worst.category, why: worst.why } : null
+}
+
+/**
+ * Every shot from the golfer's last 20 shot by shot rounds, with its Strokes
+ * Gained at their level. Feeds "practice against the course" on the practice page.
+ */
+export async function courseShotsFor(userId: string, level: SkillLevel): Promise<{ yards: number; lie: string; sg: number }[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const sb = createServiceClient() as any
+  const { data: rounds } = await sb.from('rounds').select('id').eq('user_id', userId).eq('stats_pending', false).eq('input_mode', 'full').order('date', { ascending: false }).limit(20)
+  if (!rounds || rounds.length === 0) return []
+  const { data: holes } = await sb.from('holes').select('hole_number, par, shots').in('round_id', rounds.map((r: { id: string }) => r.id))
+  const out: { yards: number; lie: string; sg: number }[] = []
+  for (const h of holes ?? []) {
+    if (!Array.isArray(h.shots) || h.shots.length === 0 || ![3, 4, 5].includes(h.par)) continue
+    const res = calculateHoleSG(h.hole_number, h.par as 3 | 4 | 5, h.shots as ShotEntry[], level)
+    for (const s of res?.shots ?? []) if (s.lie !== 'penalty') out.push({ yards: s.distBefore, lie: s.lie, sg: s.sg })
+  }
+  return out
 }

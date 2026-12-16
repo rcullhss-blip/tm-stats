@@ -213,6 +213,24 @@ export default async function DashboardPage() {
           <span className="text-lg" style={{ color: '#CC2222' }}>→</span>
         </Link>
       ))}
+      {/* New on 16 Dec 2026. Take this card out once people have found their way to these. */}
+      <div className="p-4 rounded-xl mb-3" style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247' }}>
+        <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: '#CC2222' }}>New in TM Stats</p>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { href: '/practice', t: '42 practice tests', d: 'Now scored in Strokes Gained' },
+            { href: '/practice/yardage-book', t: 'Yardage book', d: 'Your carry for every club' },
+            { href: '/rounds/game-plan', t: 'Course game plan', d: 'Hole by hole, from your rounds' },
+            { href: '/stats/report', t: 'Reports', d: 'Your year in golf' },
+          ].map(x => (
+            <Link key={x.href} href={x.href} className="p-3 rounded-lg flex flex-col justify-center" style={{ backgroundColor: '#22263A', minHeight: '60px' }}>
+              <span className="text-sm font-semibold" style={{ color: '#F0F0F0' }}>{x.t}</span>
+              <span className="text-xs" style={{ color: '#9A9DB0' }}>{x.d}</span>
+            </Link>
+          ))}
+        </div>
+        <p className="text-xs mt-2" style={{ color: '#9A9DB0' }}>Also new: put your stats on a swing clip. Open any round and tap Share.</p>
+      </div>
       <div className={`grid ${onTeam && openQualifiers.length === 0 ? 'grid-cols-2' : 'grid-cols-3'} gap-2 mb-4`}>
         {onTeam && openQualifiers.length === 0 && (
           <Link href="/qualifying" className="p-3 rounded-xl flex flex-col justify-center" style={{ backgroundColor: '#1A1D27', minHeight: '64px' }}>

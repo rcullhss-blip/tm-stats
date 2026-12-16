@@ -7,6 +7,8 @@ import Link from 'next/link'
 import type { HoleRow, ShotEntry } from '@/lib/types'
 import { calculateRoundSG, fmtSG, sgColor, handicapToSkillLevel, normalizeSkillLevel, SKILL_LEVEL_LABELS, type SkillLevel } from '@/lib/sg-engine'
 import { bandsForRound, rankBands, biggestLeaks, type SGBand } from '@/lib/sg-bands'
+import { parseBook, hasYardages, type BagClub } from '@/lib/yardage-book'
+import YardageBookTable from '@/components/yardage-book/YardageBookTable'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -53,6 +55,18 @@ export default async function CoachPlayerPage({ params }: PageProps) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: playerCtxRow } = await (service as any).from('users').select('player_context').eq('id', playerId).single()
   const playerContext: string | null = playerCtxRow?.player_context ?? null
+
+  // Yardage book, if the player has one (a failed read just means nothing is shown)
+  let yardageClubs: BagClub[] = []
+  let yardageUpdatedAt: string | null = null
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: yb } = await (service as any).from('yardage_books').select('clubs, updated_at').eq('user_id', playerId).maybeSingle()
+    yardageClubs = parseBook(yb?.clubs)
+    yardageUpdatedAt = typeof yb?.updated_at === 'string' ? yb.updated_at : null
+  } catch {
+    yardageClubs = []
+  }
 
   // Fetch recent rounds
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -166,6 +180,13 @@ export default async function CoachPlayerPage({ params }: PageProps) {
               </p>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Yardage book (read only) */}
+      {hasYardages(yardageClubs) && (
+        <div className="mb-6">
+          <YardageBookTable clubs={yardageClubs} updatedAt={yardageUpdatedAt} />
         </div>
       )}
 

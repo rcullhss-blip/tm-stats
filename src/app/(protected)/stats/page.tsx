@@ -224,6 +224,17 @@ export default async function StatsPage() {
           {rounds.length} round{rounds.length !== 1 ? 's' : ''}
         </span>
       </div>
+      <Link
+        href="/stats/report"
+        className="flex items-center justify-between gap-3 px-4 rounded-xl mb-6"
+        style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247', minHeight: '56px' }}
+      >
+        <span>
+          <span className="block text-sm font-semibold" style={{ color: '#F0F0F0' }}>Reports</span>
+          <span className="block text-xs" style={{ color: '#9A9DB0' }}>Area report, tournament report and your year in golf</span>
+        </span>
+        <span aria-hidden="true" style={{ color: '#9A9DB0' }}>›</span>
+      </Link>
       <GameLevelCard
         isPro={isPro}
         roundsUsed={nSg}

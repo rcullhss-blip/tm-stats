@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { createClient } from '@/lib/supabase/client'
-import { CATEGORY_LABEL, LEVEL_LABEL, better, scoreTest, testByKey, testProgress } from '@/lib/practice-tests'
+import { CATEGORY_LABEL, LEVEL_LABEL, better, hasSG, scoreTest, testByKey, testProgress, testSG, type Expected, type PracticeTest } from '@/lib/practice-tests'
+import { expectedStrokes, fmtSG, sgColor, type SkillLevel } from '@/lib/sg-engine'
 import { fmtScore, guideFor } from './practice-ui'
 import { tapHaptic } from '@/lib/haptics'
 
@@ -12,13 +13,26 @@ interface Result { id: string; score: number; detail: number[][] | null; taken_o
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-export default function TestClient({ testKey, userId, initial, handicap }: { testKey: string; userId: string; initial: Result[]; handicap: number | null }) {
+// Says plainly what the Strokes Gained figure assumes for this kind of test
+function sgNote(test: PracticeTest): string {
+  const kinds = new Set(test.stations.map(st => st.sg?.t))
+  if (kinds.has('prox')) return 'Worked out from where each ball finished, as if you then had that putt.'
+  if (kinds.has('upDown')) return 'An estimate: an up and down counts as two shots and a miss as three.'
+  if (kinds.has('lag')) return 'An estimate: it assumes a good one leaves a tap in and a poor one leaves a testing putt.'
+  return 'An estimate: a miss is counted as a two putt.'
+}
+
+export default function TestClient({ testKey, userId, initial, handicap, level }: { testKey: string; userId: string; initial: Result[]; handicap: number | null; level: SkillLevel }) {
   const test = testByKey(testKey)!
+  // Strokes Gained against golfers of this player's level, for the tests that can give one
+  const exp: Expected = useMemo(() => (yards, lie, quality) => expectedStrokes(yards, lie, level, quality), [level])
+  const sgOn = hasSG(test)
+  const sgOf = (detail: number[][] | null) => (sgOn ? testSG(test, detail, exp) : null)
   const [results, setResults] = useState<Result[]>(initial)
   const [showSetup, setShowSetup] = useState(initial.length === 0)
   const [entering, setEntering] = useState(false)
   // One entry per station: a count, or one distance per ball
-  const blank = () => test.stations.map(st => (st.kind === 'count' ? [0] : Array.from({ length: st.of }, () => NaN)))
+  const blank = () => test.stations.map(st => (st.kind === 'count' ? [st.total ? NaN : 0] : Array.from({ length: st.of }, () => NaN)))
   const [values, setValues] = useState<number[][]>(blank)
   const [date, setDate] = useState(today())
   const [notes, setNotes] = useState('')
@@ -65,6 +79,8 @@ export default function TestClient({ testKey, userId, initial, handicap }: { tes
       else if (before.last !== null && better(test, s, before.last)) text = `Better than last time (${fmtScore(test, before.last)}). Best is still ${fmtScore(test, before.best)}.`
       else if (before.last !== null && s === before.last) text = `Same as last time. Best is ${fmtScore(test, before.best)}.`
       else { text = `${fmtScore(test, s)} ${test.unit}. Last time was ${fmtScore(test, before.last)}, best ${fmtScore(test, before.best)}. Next time.`; good = false }
+      const gained = sgOf(checked.detail)
+      if (gained) text += ` Strokes Gained: ${fmtSG(gained.total)} over ${gained.shots} shots against ${levelName}.`
       setVerdict({ text, good })
       tapHaptic(true)
       setEntering(false)
@@ -88,6 +104,10 @@ export default function TestClient({ testKey, userId, initial, handicap }: { tes
   }
 
   const liveScore = (() => { const c = scoreTest(test, values); return 'error' in c ? null : c.score })()
+  const levelName = level === 'tour' ? 'the PGA Tour' : 'golfers of your level'
+  const sgList = results.map(r => sgOf(r.detail)).filter((x): x is NonNullable<typeof x> => x !== null)
+  const sgLast5 = sgList.slice(-5)
+  const sgAvg = sgLast5.length ? sgLast5.reduce((s, x) => s + x.total, 0) / sgLast5.length : null
   const field = { backgroundColor: '#22263A', color: '#F0F0F0', border: '1px solid #2E3247', outline: 'none', minHeight: '48px' } as const
 
   return (
@@ -122,6 +142,19 @@ export default function TestClient({ testKey, userId, initial, handicap }: { tes
           Guide for a {guide.label}: {fmtScore(test, guide.value)} {test.unit}.
           {progress.change !== null ? ` ${progress.change > 0 ? `Up ${Math.abs(progress.change)}` : progress.change < 0 ? `Down ${Math.abs(progress.change)}` : 'Level'} on your first 5 goes.` : ''}
         </p>
+      )}
+
+      {sgOn && (
+        <div className="p-3 rounded-xl mb-4" style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247' }}>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#9A9DB0' }}>Strokes Gained</p>
+            <p className="text-xl font-bold" style={{ fontFamily: 'var(--font-dm-mono)', color: sgAvg === null ? '#4A4D60' : sgColor(sgAvg) }}>{sgAvg === null ? '–' : fmtSG(sgAvg)}</p>
+          </div>
+          <p className="text-xs mt-1" style={{ color: '#9A9DB0' }}>
+            {sgAvg === null ? `This test is scored in Strokes Gained against ${levelName}. Enter a score to see yours.` : `Average of your last ${sgLast5.length === 1 ? 'go' : `${sgLast5.length} goes`} against ${levelName}, over ${sgLast5[0].shots} shots. Above zero means you beat them.`}
+          </p>
+          <p className="text-xs mt-1" style={{ color: '#4A4D60' }}>{sgNote(test)}</p>
+        </div>
       )}
 
       {/* Graph */}
@@ -161,8 +194,10 @@ export default function TestClient({ testKey, userId, initial, handicap }: { tes
         <div className="p-4 rounded-xl mb-6" style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247' }}>
           {test.stations.map((st, i) => (
             <div key={st.label} className="py-3" style={{ borderTop: i > 0 ? '1px solid #22263A' : 'none' }}>
-              <p className="text-sm mb-2" style={{ color: '#F0F0F0' }}>{st.label}{st.kind === 'count' ? <span style={{ color: '#9A9DB0' }}> (out of {st.of})</span> : <span style={{ color: '#9A9DB0' }}> (feet from the hole, each ball)</span>}</p>
-              {st.kind === 'count' ? (
+              <p className="text-sm mb-2" style={{ color: '#F0F0F0' }}>{st.label}{st.total ? null : st.kind === 'count' ? <span style={{ color: '#9A9DB0' }}> (out of {st.of})</span> : <span style={{ color: '#9A9DB0' }}> (feet from the hole, each ball)</span>}</p>
+              {st.total ? (
+                <input inputMode="numeric" value={Number.isNaN(values[i][0]) ? '' : String(values[i][0])} onChange={e => { const raw = e.target.value.replace(/[^0-9]/g, ''); setValues(vs => vs.map((x, j) => (j === i ? [raw === '' ? NaN : Math.min(st.of, Number(raw))] : x))) }} placeholder="Total" className="px-3 rounded-lg text-base text-center w-28" style={{ ...field, fontFamily: 'var(--font-dm-mono)' }} aria-label={st.label} />
+              ) : st.kind === 'count' ? (
                 <div className="flex items-center gap-3">
                   <button type="button" onClick={() => setCount(i, values[i][0] - 1)} className="rounded-xl text-xl font-bold" style={{ backgroundColor: '#22263A', color: '#F0F0F0', width: '52px', height: '52px' }} aria-label={`One fewer, ${st.label}`}>−</button>
                   <span className="text-2xl font-bold w-12 text-center" style={{ fontFamily: 'var(--font-dm-mono)', color: '#F0F0F0' }}>{values[i][0]}</span>
@@ -208,6 +243,7 @@ export default function TestClient({ testKey, userId, initial, handicap }: { tes
                   <span className="text-sm" style={{ color: '#9A9DB0' }}>{new Date(r.taken_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })}</span>
                   <span className="flex items-center gap-3">
                     {Number(r.score) === progress.best && <span className="text-xs" style={{ color: '#22C55E' }}>best</span>}
+                    {(() => { const g = sgOf(r.detail); return g ? <span className="text-xs" style={{ fontFamily: 'var(--font-dm-mono)', color: sgColor(g.total) }}>{fmtSG(g.total)} SG</span> : null })()}
                     <span className="text-base font-medium" style={{ fontFamily: 'var(--font-dm-mono)', color: '#F0F0F0' }}>{fmtScore(test, Number(r.score))}</span>
                     {confirmDelete === r.id ? (
                       <button type="button" onClick={() => remove(r.id)} className="text-xs" style={{ color: '#EF4444', minHeight: '40px' }}>Delete?</button>

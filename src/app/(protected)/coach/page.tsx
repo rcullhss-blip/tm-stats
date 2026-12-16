@@ -157,12 +157,20 @@ export default async function CoachPage() {
         <span className="text-lg" style={{ color: '#22C55E' }}>→</span>
       </Link>
 
-      <Link href="/qualifying" className="flex items-center justify-between p-4 rounded-xl mb-6" style={{ backgroundColor: '#1A1D27', border: '1px solid #CC222260', minHeight: '64px' }}>
+      <Link href="/qualifying" className="flex items-center justify-between p-4 rounded-xl mb-3" style={{ backgroundColor: '#1A1D27', border: '1px solid #CC222260', minHeight: '64px' }}>
         <div>
           <p className="text-sm font-semibold" style={{ color: '#F0F0F0' }}>Qualifying and live scoring</p>
           <p className="text-xs mt-0.5" style={{ color: '#9A9DB0' }}>Players enter scores on their phones. When the round ends, their stats are half done.</p>
         </div>
         <span className="text-lg" style={{ color: '#CC2222' }}>→</span>
+      </Link>
+
+      <Link href="/coach/course" className="flex items-center justify-between p-4 rounded-xl mb-6" style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247', minHeight: '64px' }}>
+        <div>
+          <p className="text-sm font-semibold" style={{ color: '#F0F0F0' }}>TM Stats Coach course</p>
+          <p className="text-xs mt-0.5" style={{ color: '#9A9DB0' }}>Six short reads on coaching with numbers, then a quick check. Free, about 15 minutes.</p>
+        </div>
+        <span className="text-lg" style={{ color: '#9A9DB0' }}>→</span>
       </Link>
 
       {SQUAD_SETTINGS_LIVE && <TeamSettings benchmark={team.benchmark ?? null} playersSeeLeaderboard={team.players_see_leaderboard !== false} />}

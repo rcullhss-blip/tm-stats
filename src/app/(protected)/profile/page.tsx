@@ -292,6 +292,19 @@ export default async function ProfilePage() {
       {/* Help & Guide links */}
       <div className="mt-4 space-y-2">
         <a
+          href="/practice/yardage-book"
+          className="flex items-center justify-between p-4 rounded-xl"
+          style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247' }}
+        >
+          <div className="flex items-center gap-3">
+            <div>
+              <p className="text-sm font-semibold" style={{ color: '#F0F0F0' }}>Yardage book</p>
+              <p className="text-xs" style={{ color: '#9A9DB0' }}>How far each club carries, with a card to print</p>
+            </div>
+          </div>
+          <span style={{ color: '#9A9DB0' }}>→</span>
+        </a>
+        <a
           href="/player-guide"
           className="flex items-center justify-between p-4 rounded-xl"
           style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247' }}

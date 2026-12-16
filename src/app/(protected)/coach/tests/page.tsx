@@ -40,8 +40,13 @@ export default async function CoachTestsPage({ searchParams }: { searchParams: P
       <Link href="/coach" className="text-sm mb-4 inline-block" style={{ color: '#9A9DB0' }}>← Coach</Link>
       <h1 className="text-2xl font-bold mb-1" style={{ fontFamily: 'var(--font-dm-sans)', color: '#F0F0F0' }}>Practice tests</h1>
       <p className="text-sm mb-4" style={{ color: '#9A9DB0' }}>{team.name}: who is putting the work in, and who is getting better.</p>
+      <div className="flex gap-2 overflow-x-auto pb-2 mb-2" style={{ scrollbarWidth: 'none' }}>
+        {(['putting', 'aroundGreen', 'approach', 'offTee'] as const).map(c => (
+          <Link key={c} href={`/coach/tests?test=${PRACTICE_TESTS.find(t => t.category === c)!.key}`} className="flex-shrink-0 px-3 py-2 rounded-lg text-sm font-semibold" style={{ backgroundColor: c === test.category ? '#CC2222' : '#1A1D27', color: c === test.category ? '#F0F0F0' : '#9A9DB0' }}>{CATEGORY_LABEL[c]}</Link>
+        ))}
+      </div>
       <div className="flex gap-2 overflow-x-auto pb-2 mb-4" style={{ scrollbarWidth: 'none' }}>
-        {PRACTICE_TESTS.map(t => (
+        {PRACTICE_TESTS.filter(t => t.category === test.category).map(t => (
           <Link key={t.key} href={`/coach/tests?test=${t.key}`} className="flex-shrink-0 px-3 py-2 rounded-lg text-sm" style={{ backgroundColor: t.key === test.key ? '#CC222220' : '#1A1D27', color: t.key === test.key ? '#F0F0F0' : '#9A9DB0', border: `1px solid ${t.key === test.key ? '#CC222260' : '#2E3247'}` }}>{t.name}</Link>
         ))}
       </div>

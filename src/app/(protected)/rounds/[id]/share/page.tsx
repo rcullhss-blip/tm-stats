@@ -6,6 +6,8 @@ import Link from 'next/link'
 import type { HoleRow, ShotEntry } from '@/lib/types'
 import { calculateRoundSG, handicapToSkillLevel, normalizeSkillLevel, type SkillLevel } from '@/lib/sg-engine'
 import ShareCard, { type ShareData } from '@/components/rounds/ShareCard'
+import VideoOverlay from '@/components/rounds/VideoOverlay'
+import { toParText } from '@/lib/round-summary'
 import { hasPro } from '@/lib/plan'
 import { roundHandicapLevels, playedLikePhrase } from '@/lib/handicap-level'
 
@@ -107,6 +109,8 @@ export default async function ShareRoundPage({ params }: PageProps) {
         </Link>
       </div>
       <ShareCard data={data} />
+      {/* Stats on your video: a see-through sticker for the golfer's own clip. Every plan. */}
+      <VideoOverlay data={data} toParLabel={toParText(totalScore, totalPar)} />
     </div>
   )
 }
