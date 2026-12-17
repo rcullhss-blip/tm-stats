@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import NewRoundClient from './NewRoundClient'
 import { hasPro, hasElite } from '@/lib/plan'
 import { isAdminEmail } from '@/lib/admin-email'
+import { seesNewFeature } from '@/lib/new-features'
 
 export default async function NewRoundPage() {
   const supabase = await createClient()
@@ -57,5 +58,8 @@ export default async function NewRoundPage() {
   // Elite: advanced shot tracking (where each shot finished)
   const advancedEnabled = hasElite(profile?.subscription_status)
 
-  return <NewRoundClient recentCourses={recentCourses} voiceEnabled={voiceEnabled} advancedEnabled={advancedEnabled} freeRoundsLeft={freeRoundsLeft} />
+  // New features are shown to the admin account first, then to everyone (src/lib/new-features.ts)
+  const scanEnabled = seesNewFeature(user.email)
+
+  return <NewRoundClient recentCourses={recentCourses} voiceEnabled={voiceEnabled} advancedEnabled={advancedEnabled} scanEnabled={scanEnabled} freeRoundsLeft={freeRoundsLeft} />
 }

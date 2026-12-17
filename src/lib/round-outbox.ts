@@ -16,6 +16,9 @@ export interface PendingRound {
   // Tee the golfer picked at setup (optional). Not a rounds column; it only
   // goes to the course library.
   tee?: string
+  // Tee yardages read from a scanned scorecard the golfer checked. Only goes
+  // to the course library (shot-by-shot rounds give yardages from the shots).
+  yards?: (number | null)[]
 }
 
 export function readOutbox(): PendingRound[] {
@@ -73,11 +76,11 @@ export async function uploadRound(p: PendingRound): Promise<UploadResult> {
 }
 
 /** Share the round's course card with the course library. Fire and forget: never blocks a save. */
-export function contributeCourse(roundId: string, tee?: string) {
+export function contributeCourse(roundId: string, tee?: string, yards?: (number | null)[]) {
   fetch('/api/courses/contribute', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ roundId, tee: tee ?? '' }),
+    body: JSON.stringify({ roundId, tee: tee ?? '', ...(yards ? { yards } : {}) }),
     keepalive: true,
   }).catch(() => {})
 }
@@ -103,7 +106,7 @@ export async function flushOutbox(): Promise<{ done: number; stuck: number }> {
       writeOutbox(readOutbox().filter(x => x.round.id !== p.round.id))
       done++
       fetch(`/api/rounds/${p.round.id}/summary-email`, { method: 'POST', keepalive: true }).catch(() => {})
-      contributeCourse(p.round.id, p.tee)
+      contributeCourse(p.round.id, p.tee, p.yards)
     }
   } finally {
     flushing = false

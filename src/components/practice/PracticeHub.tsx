@@ -17,11 +17,12 @@ interface Props {
   level: SkillLevel
   pro: boolean
   courseShots: { yards: number; lie: string; sg: number }[]
+  showSwings?: boolean
 }
 
 const CATS: TestCategory[] = ['putting', 'aroundGreen', 'approach', 'offTee']
 
-export default function PracticeHub({ initialTab, results, sessionDates, handicap, suggestion, level, pro, courseShots }: Props) {
+export default function PracticeHub({ initialTab, results, sessionDates, handicap, suggestion, level, pro, courseShots, showSwings = false }: Props) {
   const [tab, setTab] = useState<'tests' | 'log'>(initialTab)
   const [cat, setCat] = useState<TestCategory | 'all'>('all')
   const exp: Expected = useMemo(() => (yards, lie, quality) => expectedStrokes(yards, lie, level, quality), [level])
@@ -117,6 +118,14 @@ export default function PracticeHub({ initialTab, results, sessionDates, handica
               </p>
             </div>
           )}
+
+          {showSwings && <Link href="/practice/swings" className="flex items-center justify-between p-4 rounded-xl mb-3" style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247', minHeight: '56px' }}>
+            <span>
+              <span className="block text-sm font-semibold" style={{ color: '#F0F0F0' }}>Swing videos <span className="text-xs font-semibold ml-1" style={{ color: '#CC2222' }}>ELITE</span></span>
+              <span className="block text-xs" style={{ color: '#9A9DB0' }}>Film your swing. Slow motion, lines, a shot tracer, side by side.</span>
+            </span>
+            <span className="text-sm" style={{ color: '#CC2222' }}>Open →</span>
+          </Link>}
 
           <Link href="/practice/yardage-book" className="flex items-center justify-between p-4 rounded-xl mb-5" style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247', minHeight: '56px' }}>
             <span>

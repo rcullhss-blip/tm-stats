@@ -16,11 +16,14 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
 
-  let body: { roundId?: unknown; tee?: unknown }
+  let body: { roundId?: unknown; tee?: unknown; yards?: unknown }
   try { body = await request.json() } catch { return NextResponse.json({ error: 'Bad request' }, { status: 400 }) }
   const roundId = typeof body.roundId === 'string' ? body.roundId : ''
   const teeRaw = typeof body.tee === 'string' ? body.tee.slice(0, 40) : ''
   if (!roundId) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
+  // Yardages from a scanned card the golfer checked (quick rounds have no shots
+  // to read them from). Only whole yards in a sensible range are kept.
+  const cardYards = Array.isArray(body.yards) ? body.yards.slice(0, MAX_HOLES) : []
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sb = createServiceClient() as any
@@ -47,7 +50,8 @@ export async function POST(request: Request) {
     const i = Number(h.hole_number) - 1
     if (!Number.isInteger(i) || i < 0 || i >= MAX_HOLES) continue
     pars[i] = validPar(h.par)
-    yards[i] = yardsFromShots(h.shots)
+    const y = cardYards[i]
+    yards[i] = yardsFromShots(h.shots) ?? (typeof y === 'number' && Number.isInteger(y) && y >= 50 && y <= 700 ? y : null)
   }
   if (!pars.some(p => p !== null)) return NextResponse.json({ ok: true, skipped: 'no holes' })
 

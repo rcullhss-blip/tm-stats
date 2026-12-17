@@ -7,6 +7,7 @@ import PracticeHub from '@/components/practice/PracticeHub'
 import { courseShotsFor, weakestArea } from '@/lib/practice-server'
 import { handicapToSkillLevel, normalizeSkillLevel } from '@/lib/sg-engine'
 import { hasPro } from '@/lib/plan'
+import { seesNewFeature } from '@/lib/new-features'
 
 export default async function PracticePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const supabase = await createClient()
@@ -37,6 +38,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       level={level}
       pro={pro}
       courseShots={courseShots}
+      showSwings={seesNewFeature(user.email)}
     />
   )
 }

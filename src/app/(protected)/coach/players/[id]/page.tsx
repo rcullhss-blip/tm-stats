@@ -9,6 +9,7 @@ import { calculateRoundSG, fmtSG, sgColor, handicapToSkillLevel, normalizeSkillL
 import { bandsForRound, rankBands, biggestLeaks, type SGBand } from '@/lib/sg-bands'
 import { parseBook, hasYardages, type BagClub } from '@/lib/yardage-book'
 import YardageBookTable from '@/components/yardage-book/YardageBookTable'
+import { seesNewFeature } from '@/lib/new-features'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -67,6 +68,11 @@ export default async function CoachPlayerPage({ params }: PageProps) {
   } catch {
     yardageClubs = []
   }
+
+  // How many swing clips the player has (0 if the table is not there yet)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { count: swingCountRaw } = await (service as any).from('swing_videos').select('id', { count: 'exact', head: true }).eq('user_id', playerId).eq('status', 'ready')
+  const swingCount = swingCountRaw ?? 0
 
   // Fetch recent rounds
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -182,6 +188,15 @@ export default async function CoachPlayerPage({ params }: PageProps) {
           ))}
         </div>
       )}
+
+      {/* Swing videos the player has filmed */}
+      {seesNewFeature(user.email) && <Link href={`/coach/players/${playerId}/swings`} className="flex items-center justify-between p-4 rounded-xl mb-6" style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247', minHeight: '56px' }}>
+        <span>
+          <span className="block text-sm font-semibold" style={{ color: '#F0F0F0' }}>Swing videos</span>
+          <span className="block text-xs" style={{ color: '#9A9DB0' }}>{swingCount > 0 ? `${swingCount} clip${swingCount === 1 ? '' : 's'}. Draw on them and leave a note.` : 'None filmed yet.'}</span>
+        </span>
+        <span className="text-sm" style={{ color: '#CC2222' }}>Open →</span>
+      </Link>}
 
       {/* Yardage book (read only) */}
       {hasYardages(yardageClubs) && (

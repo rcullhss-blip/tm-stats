@@ -17,6 +17,8 @@ interface Props {
   recentCourses?: RecentCourse[]
   voiceEnabled?: boolean
   advancedEnabled?: boolean
+  // Scan my scorecard: admin only while it is checked on a real phone
+  scanEnabled?: boolean
 }
 
 // The golfer's own local date, worked out when the form opens (not UTC, and not
@@ -57,7 +59,7 @@ async function lookupLibrary(key: string): Promise<{ key: string; matches: Libra
   }
 }
 
-export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = false, advancedEnabled = false }: Props) {
+export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = false, advancedEnabled = false, scanEnabled = false }: Props) {
   const [date, setDate] = useState(localToday)
   const [courseName, setCourseName] = useState('')
   const [holes, setHoles] = useState<9 | 18>(18)
@@ -65,6 +67,8 @@ export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = 
   const [inputMode, setInputMode] = useState<InputMode>('quick')
   const [trackProcess, setTrackProcess] = useState(false)
   const [voice, setVoice] = useState(false)
+  // Scan my scorecard: the card fills in course, par, yardages and scores
+  const [scan, setScan] = useState(false)
   const [loadingPars, setLoadingPars] = useState(false)
   const [tee, setTee] = useState('')
   // Last library lookup, tagged with the name it was for, so a stale answer is never shown
@@ -93,7 +97,13 @@ export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const name = courseName.trim()
-    if (!name || loadingPars) return
+    if (loadingPars) return
+    // Scanning: the card gives the course, pars and yardages, checked on the next screen
+    if (scan) {
+      onNext({ date, courseName: name, holes, roundType, inputMode: 'quick', scan: true, tee: tee.trim() || undefined })
+      return
+    }
+    if (!name) return
 
     // Course memory: played here before → pre-fill the pars from the last round
     const match = recentCourses.find(c => c.name.trim().toLowerCase() === name.toLowerCase())
@@ -230,14 +240,14 @@ export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = 
             type="text"
             value={courseName}
             onChange={e => setCourseName(e.target.value)}
-            required
+            required={!scan}
             className="w-full px-4 py-3 rounded-xl text-sm outline-none"
             style={{
               backgroundColor: '#1A1D27',
               border: '1px solid #2E3247',
               color: '#F0F0F0',
             }}
-            placeholder="e.g. Macclesfield Golf Club"
+            placeholder={scan ? 'Leave blank to use the name on the card' : 'e.g. Macclesfield Golf Club'}
           />
           {/* Library suggestions: tap one to use the saved course card */}
           {!libCourse && libMatches.length > 0 && (
@@ -373,11 +383,11 @@ export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = 
           <div className="space-y-2">
             <button
               type="button"
-              onClick={() => { setInputMode('quick'); setVoice(false) }}
+              onClick={() => { setInputMode('quick'); setVoice(false); setScan(false) }}
               className="w-full p-4 rounded-xl text-left transition-colors"
               style={{
-                backgroundColor: !voice && inputMode === 'quick' ? '#22263A' : '#1A1D27',
-                border: `1px solid ${!voice && inputMode === 'quick' ? '#CC2222' : '#2E3247'}`,
+                backgroundColor: !voice && !scan && inputMode === 'quick' ? '#22263A' : '#1A1D27',
+                border: `1px solid ${!voice && !scan && inputMode === 'quick' ? '#CC2222' : '#2E3247'}`,
               }}
             >
               <p className="font-semibold text-sm" style={{ color: '#F0F0F0' }}>Quick entry</p>
@@ -388,11 +398,11 @@ export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = 
 
             <button
               type="button"
-              onClick={() => { setInputMode('full'); setVoice(false) }}
+              onClick={() => { setInputMode('full'); setVoice(false); setScan(false) }}
               className="w-full p-4 rounded-xl text-left transition-colors"
               style={{
-                backgroundColor: !voice && inputMode === 'full' ? '#22263A' : '#1A1D27',
-                border: `1px solid ${!voice && inputMode === 'full' ? '#CC2222' : '#2E3247'}`,
+                backgroundColor: !voice && !scan && inputMode === 'full' ? '#22263A' : '#1A1D27',
+                border: `1px solid ${!voice && !scan && inputMode === 'full' ? '#CC2222' : '#2E3247'}`,
               }}
             >
               <div className="flex items-start justify-between">
@@ -418,7 +428,7 @@ export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = 
 
             {voiceEnabled && <button
               type="button"
-              onClick={() => setVoice(true)}
+              onClick={() => { setVoice(true); setScan(false) }}
               className="w-full p-4 rounded-xl text-left transition-colors"
               style={{
                 backgroundColor: voice ? '#22263A' : '#1A1D27',
@@ -440,11 +450,26 @@ export default function RoundSetup({ onNext, recentCourses = [], voiceEnabled = 
                 </span>
               </div>
             </button>}
+
+            {scanEnabled && <button
+              type="button"
+              onClick={() => { setScan(true); setVoice(false); setInputMode('quick') }}
+              className="w-full p-4 rounded-xl text-left transition-colors"
+              style={{
+                backgroundColor: scan ? '#22263A' : '#1A1D27',
+                border: `1px solid ${scan ? '#CC2222' : '#2E3247'}`,
+              }}
+            >
+              <p className="font-semibold text-sm" style={{ color: '#F0F0F0' }}>Scan my scorecard</p>
+              <p className="text-xs mt-0.5" style={{ color: '#9A9DB0' }}>
+                Played already? Take a photo of your card. We fill in par, yardages and scores, you add the stats.
+              </p>
+            </button>}
           </div>
         </div>
 
         {/* Mental process tracking — full tracking only */}
-        {inputMode === 'full' && !voice && (
+        {inputMode === 'full' && !voice && !scan && (
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#9A9DB0' }}>
               Mental process tracking <span className="font-normal">(optional)</span>

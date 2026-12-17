@@ -222,6 +222,11 @@ export interface SetupData {
   trackProcess?: boolean
   // Voice entry: the golfer talks through the round and checks the result.
   voice?: boolean
+  // Scan entry: the golfer photographs their card; par, yardages and scores are read and checked.
+  scan?: boolean
+  // The pars, yardages and scores came from a scanned card the golfer checked.
+  // The yardages then go to the course library with the round.
+  fromCard?: boolean
   // Elite: ask where each shot finished (left, right, short, long)
   advanced?: boolean
   // Tee yardage per hole from the course library or the last full-tracking round here, where known.

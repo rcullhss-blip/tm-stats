@@ -8,6 +8,7 @@ import RoundSetup, { type RecentCourse } from '@/components/rounds/RoundSetup'
 import HoleEntry from '@/components/rounds/HoleEntry'
 import RoundSummary from '@/components/rounds/RoundSummary'
 import VoiceRoundEntry from '@/components/rounds/VoiceRoundEntry'
+import ScorecardScanEntry from '@/components/rounds/ScorecardScanEntry'
 import { queueRound, uploadRound, contributeCourse, type PendingRound, type UploadResult } from '@/lib/round-outbox'
 
 const DRAFT_KEY = 'tmstats_round_draft'
@@ -51,13 +52,14 @@ interface Props {
   recentCourses?: RecentCourse[]
   voiceEnabled?: boolean
   advancedEnabled?: boolean
+  scanEnabled?: boolean
   // Free plan: rounds still to log before the limit (null on paid plans)
   freeRoundsLeft?: number | null
 }
 
-export default function NewRoundClient({ recentCourses = [], voiceEnabled = false, advancedEnabled = false, freeRoundsLeft = null }: Props) {
+export default function NewRoundClient({ recentCourses = [], voiceEnabled = false, advancedEnabled = false, scanEnabled = false, freeRoundsLeft = null }: Props) {
   const router = useRouter()
-  const [step, setStep] = useState<'setup' | 'voice' | 'holes' | 'summary'>('setup')
+  const [step, setStep] = useState<'setup' | 'voice' | 'scan' | 'holes' | 'summary'>('setup')
   // Each step starts at the top of the page, not where the last one was scrolled to
   useEffect(() => { window.scrollTo(0, 0) }, [step])
   // Per-hole notes from voice entry: what the golfer still needs to check or add
@@ -73,7 +75,7 @@ export default function NewRoundClient({ recentCourses = [], voiceEnabled = fals
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   // Where the golfer tried to go mid-round; set while the "leave this round?" box is open
   const [leaveTo, setLeaveTo] = useState<string | null>(null)
-  const midRound = step === 'holes' || step === 'summary' || step === 'voice'
+  const midRound = step === 'holes' || step === 'summary' || step === 'voice' || step === 'scan'
 
   // Mid-round, tapping a link elsewhere in the app (bottom bar, top bar) asks first.
   // The round is kept on this phone either way, so leaving never loses it.
@@ -181,6 +183,8 @@ export default function NewRoundClient({ recentCourses = [], voiceEnabled = fals
       })),
       queuedAt: new Date().toISOString(),
       tee: setup.tee || undefined,
+      // Yardages from a checked scorecard feed the course library
+      yards: setup.fromCard ? setup.yardagesPrefill : undefined,
     }
 
     let res: UploadResult
@@ -206,7 +210,7 @@ export default function NewRoundClient({ recentCourses = [], voiceEnabled = fals
     // round is already saved, so a failed email must never get in the way.
     fetch(`/api/rounds/${round.id}/summary-email`, { method: 'POST', keepalive: true }).catch(() => {})
     // Add this course's pars and yardages to the shared course library
-    contributeCourse(round.id, setup.tee)
+    contributeCourse(round.id, setup.tee, pending.yards)
     router.push(`/rounds/${round.id}`)
   }
 
@@ -283,11 +287,12 @@ export default function NewRoundClient({ recentCourses = [], voiceEnabled = fals
         recentCourses={recentCourses}
         voiceEnabled={voiceEnabled}
         advancedEnabled={advancedEnabled}
+        scanEnabled={scanEnabled}
         onNext={(data) => {
           setSetup(data)
           setResumePos(null)
           setVoiceNotes(null)
-          setStep(data.voice ? 'voice' : 'holes')
+          setStep(data.scan ? 'scan' : data.voice ? 'voice' : 'holes')
         }}
       />
       </>
@@ -307,6 +312,27 @@ export default function NewRoundClient({ recentCourses = [], voiceEnabled = fals
           setSetup({ ...setup, inputMode: voiceDraft.inputMode, voice: false })
           setHoleData(voiceDraft.holes)
           setVoiceNotes(voiceDraft.notes)
+          setResumePos({ current: 0, highest: 0 })
+          setStep('holes')
+        }}
+      />
+      </>
+    )
+  }
+
+  if (step === 'scan' && setup) {
+    return (
+      <>
+      {leaveBox}
+      <ScorecardScanEntry
+        setup={setup}
+        onBack={() => setStep('setup')}
+        onDone={({ setup: patch, holes }) => {
+          // Load the checked card into the normal hole screens from hole 1:
+          // par and score are filled in, the golfer adds fairways, greens and putts.
+          setSetup({ ...setup, ...patch })
+          setHoleData(holes)
+          setVoiceNotes(null)
           setResumePos({ current: 0, highest: 0 })
           setStep('holes')
         }}

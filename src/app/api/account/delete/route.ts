@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getStripe } from '@/lib/stripe'
+import { removeAllSwingFiles } from '@/lib/swings-server'
 
 // A golfer deletes their own account (App Store and Google Play require this
 // in the app). Any card subscription is cancelled first so they are never
@@ -33,6 +34,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Your subscription could not be cancelled just now, so nothing has been deleted. Try again in a few minutes, or email info@tmstatsgolf.com.' }, { status: 502 })
     }
   }
+
+  // Swing videos are files, not rows, so they do not go with the account on their own
+  await removeAllSwingFiles(service, user.id)
 
   const { error } = await service.auth.admin.deleteUser(user.id)
   if (error) return NextResponse.json({ error: 'Your account could not be deleted just now. Try again, or email info@tmstatsgolf.com.' }, { status: 500 })
