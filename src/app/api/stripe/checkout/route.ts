@@ -1,3 +1,4 @@
+import { ENTITLED } from '@/lib/stripe-plan'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -48,8 +49,9 @@ export async function POST(request: Request) {
   // Already paying by card (a Pro member moving up to Elite): change the plan
   // on the subscription they have. A second checkout would bill them twice.
   if (tier === 'elite') {
-    const existing = await getStripe().subscriptions.list({ customer: customerId, status: 'active', limit: 1 })
-    const current = existing.data[0]
+    // Trialing and late-paying subscriptions count too, or the upgrade would open a second one
+    const existing = await getStripe().subscriptions.list({ customer: customerId, status: 'all', limit: 20 })
+    const current = existing.data.find(s => ENTITLED.includes(s.status))
     if (current) {
       if (!body.confirmUpgrade) {
         return NextResponse.json({

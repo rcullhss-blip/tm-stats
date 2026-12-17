@@ -50,6 +50,17 @@ const BASE_ITEMS: NavItem[] = [
     ),
   },
   {
+    href: '/practice',
+    label: 'Practice',
+    icon: (active) => (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="9" stroke={active ? '#CC2222' : '#9A9DB0'} strokeWidth="2" fill={active ? '#CC222220' : 'none'} />
+        <circle cx="12" cy="12" r="5" stroke={active ? '#CC2222' : '#9A9DB0'} strokeWidth="2" />
+        <circle cx="12" cy="12" r="1.5" fill={active ? '#CC2222' : '#9A9DB0'} />
+      </svg>
+    ),
+  },
+  {
     href: '/mental',
     label: 'Mental',
     icon: (active) => (
@@ -123,7 +134,7 @@ export default function BottomNav({ isCoach = false, isAdmin = false }: Props) {
   }, [pathname])
 
   let items = isCoach
-    ? [...BASE_ITEMS.slice(0, 4), COACH_ITEM, BASE_ITEMS[4]]
+    ? [...BASE_ITEMS.slice(0, 5), COACH_ITEM, BASE_ITEMS[5]]
     : BASE_ITEMS
   if (isAdmin) items = [...items, ADMIN_ITEM]
 
@@ -152,7 +163,7 @@ export default function BottomNav({ isCoach = false, isAdmin = false }: Props) {
             {icon(highlighted)}
             <span
               className="text-xs"
-              style={{ color: highlighted ? '#CC2222' : '#9A9DB0', fontFamily: 'var(--font-inter)' }}
+              style={{ color: highlighted ? '#CC2222' : '#9A9DB0', fontFamily: 'var(--font-inter)', fontSize: items.length > 6 ? '10px' : undefined, whiteSpace: 'nowrap' }}
             >
               {label}
             </span>

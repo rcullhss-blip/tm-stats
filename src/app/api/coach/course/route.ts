@@ -1,3 +1,4 @@
+import { isAdminEmail } from '@/lib/admin-email'
 import { randomInt } from 'crypto'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -23,7 +24,9 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { data: profile } = await supabase.from('users').select('subscription_status').eq('id', user.id).single()
-  if (profile?.subscription_status !== 'team') return NextResponse.json({ error: 'Coach account required' }, { status: 403 })
+  // The admin account may take the check to try it, but only a real coach can be listed
+  const isCoach = profile?.subscription_status === 'team'
+  if (!isCoach && !isAdminEmail(user.email)) return NextResponse.json({ error: 'Coach account required' }, { status: 403 })
 
   if (!(await withinDailyLimit(request, 'coach_course', 60))) {
     return NextResponse.json({ error: 'That is a lot of tries for one day. Come back tomorrow.' }, { status: 429 })
@@ -65,6 +68,9 @@ export async function POST(request: Request) {
 
   if (body?.action === 'listing') {
     const listed = body.listed === true
+    if (listed && !isCoach) {
+      return NextResponse.json({ error: 'Only a coach account can go on the coaches page.' }, { status: 403 })
+    }
     const raw = body.listing && typeof body.listing === 'object' ? body.listing : {}
     const listing = parseListing(raw)
     if (contactHref(raw.contact) === undefined) {

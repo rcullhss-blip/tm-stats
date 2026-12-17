@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { isAdminEmail } from '@/lib/admin-email'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import CoachCourse from '@/components/coach/CoachCourse'
@@ -16,7 +17,8 @@ export default async function CoachCoursePage() {
 
   // Same rule as the coach page: an approved coach is on the team plan
   const { data: profile } = await supabase.from('users').select('subscription_status, name').eq('id', user.id).single()
-  if (profile?.subscription_status !== 'team') redirect('/coach')
+  // The admin account can open it too, to read and try the course
+  if (profile?.subscription_status !== 'team' && !isAdminEmail(user.email)) redirect('/coach')
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const service = createServiceClient() as any

@@ -55,13 +55,15 @@ export default function PracticeClient() {
       .order('created_at', { ascending: false })
       .limit(50)
     if (loadError) {
-      setError('Could not load practice sessions. If this is your first visit, the practice_sessions table may not exist yet — see SQL_MIGRATIONS.md.')
+      setError('Could not load your practice sessions. Try again shortly.')
     } else {
       setSessions(data ?? [])
     }
     setLoading(false)
   }, [])
 
+  // Loads from the database, so state is only set after the reply arrives
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
 
   async function handleSave() {

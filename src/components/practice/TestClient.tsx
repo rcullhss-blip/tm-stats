@@ -41,7 +41,7 @@ export default function TestClient({ testKey, userId, initial, handicap, level }
   const [verdict, setVerdict] = useState<{ text: string; good: boolean } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
-  const progress = useMemo(() => testProgress(test, results), [test, results])
+  const progress = testProgress(test, results)
   const guide = guideFor(test, handicap)
   const chart = results.map((r, i) => ({ n: i + 1, label: new Date(r.taken_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), score: Number(r.score) }))
 

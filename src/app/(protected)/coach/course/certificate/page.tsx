@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { isAdminEmail } from '@/lib/admin-email'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import PrintButton from '@/components/coach/PrintButton'
@@ -34,7 +35,8 @@ export default async function CoachCertificatePage() {
   if (!user) redirect('/login')
 
   const { data: profile } = await supabase.from('users').select('subscription_status, name').eq('id', user.id).single()
-  if (profile?.subscription_status !== 'team') redirect('/coach')
+  // The admin account can open it too, to read and try the course
+  if (profile?.subscription_status !== 'team' && !isAdminEmail(user.email)) redirect('/coach')
 
   let row: { passed_at: string | null; certificate_id: string | null } | null = null
   try {

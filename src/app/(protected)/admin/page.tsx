@@ -90,6 +90,17 @@ export default async function AdminPage() {
       {/* Quick links */}
       <div className="space-y-2 mb-6">
         <Link
+          href="/coach/course"
+          className="block p-4 rounded-xl"
+          style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247' }}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold" style={{ color: '#F0F0F0' }}>Coach course</span>
+            <span style={{ color: '#9A9DB0' }}>→</span>
+          </div>
+          <p className="text-xs mt-1" style={{ color: '#9A9DB0' }}>Read it and try the check, as a coach sees it</p>
+        </Link>
+        <Link
           href="/admin/promos"
           className="block p-4 rounded-xl"
           style={{ backgroundColor: '#1A1D27', border: '1px solid #2E3247' }}

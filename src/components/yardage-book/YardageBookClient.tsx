@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -47,8 +47,8 @@ export default function YardageBookClient({ userId, initial, updatedAt, playerNa
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [savedAt, setSavedAt] = useState<string | null>(updatedAt)
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => { setMounted(true) }, [])
+  // True in the browser only: the print card is drawn into document.body
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false)
 
   const clubs = useMemo(() => rows.map(toClub), [rows])
   const gaps = useMemo(() => clubGaps(clubs), [clubs])
