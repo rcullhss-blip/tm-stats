@@ -65,7 +65,7 @@ export default function SwingLibrary({ clips, base, mode, installed, suggestedAr
       )}
       {!installed && <p className="text-sm mb-4" style={{ color: '#F59E0B' }}>Swing videos are not switched on yet. Check back soon.</p>}
 
-      {adding && <AddSwing suggestedArea={suggestedArea ?? null} suggestedWhy={suggestedWhy ?? null} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); router.refresh() }} />}
+      {adding && <AddSwing suggestedArea={suggestedArea ?? null} suggestedWhy={suggestedWhy ?? null} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); router.refresh(); setTimeout(() => router.refresh(), 1500) }} />}
 
       {comparing && (
         <div className="p-3 rounded-xl mb-4 flex items-center justify-between gap-3" style={{ ...card, borderColor: '#CC2222' }}>

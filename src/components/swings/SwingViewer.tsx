@@ -192,7 +192,7 @@ export function SwingStage({ src, drawings, tool = 'none', color = '#EF4444', on
     const tiny = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y) < 0.01
     if (d.kind === 'line' && tiny(d.a, d.b)) return
     if (d.kind === 'circle' && tiny(d.c, d.r)) return
-    if (d.kind === 'free' && d.pts.length < 3) return
+    if (d.kind === 'free' && d.pts.length < 2) return
     onAdd(d)
   }
 
